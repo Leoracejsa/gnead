@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Análise de Cursos</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            /*background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);*/
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 2.2em;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #7f8c8d;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+            font-weight: 600;
+        }
+
+        .import-section {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            border: 2px dashed #667eea;
+        }
+
+        .import-title {
+            font-size: 1.2em;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        .import-controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .file-input-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+        }
+
+        .file-input-wrapper input[type=file] {
+            position: absolute;
+            left: -9999px;
+        }
+
+        .file-input-label {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            display: inline-block;
+            transition: transform 0.3s;
+        }
+
+        .file-input-label:hover {
+            transform: scale(1.05);
+        }
+
+        .file-name {
+            color: #555;
+            font-style: italic;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transition: transform 0.3s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+
+        .stat-number {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .filters {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: flex-end;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .filter-group label {
+            font-size: 0.9em;
+            color: #555;
+            font-weight: 600;
+        }
+
+        .filter-group input,
+        .filter-group select {
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        .filter-group input:focus,
+        .filter-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .chart-container {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            height: 320px;
+        }
+
+        .chart-title {
+            font-size: 1.1em;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .chart-wrapper {
+            height: calc(100% - 40px);
+            position: relative;
+        }
+
+        .full-width {
+            grid-column: 1/-1;
+            height: 400px;
+        }
+
+        .table-container {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            margin-top: 30px;
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            font-size: 0.85em;
+        }
+
+        th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 8px;
+            text-align: left;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        td {
+            padding: 10px 8px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        tr:hover {
+            background: #f5f5f5;
+        }
+
+        .status-badge {
+            padding: 4px 8px;
+            border-radius: 15px;
+            font-size: 0.8em;
+            font-weight: 600;
+            display: inline-block;
+            white-space: nowrap;
+        }
+
+        .status-concluido {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-nao-concluido {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .progress-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .progress-bar {
+            flex: 1;
+            height: 18px;
+            background: #e0e0e0;
+            border-radius: 9px;
+            overflow: hidden;
+            min-width: 80px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s;
+        }
+
+        .progress-text {
+            font-weight: 600;
+            color: #555;
+            min-width: 40px;
+            font-size: 0.9em;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .pagination-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 8px 15px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: transform 0.3s;
+        }
+
+        .pagination-btn:hover:not(:disabled) {
+            transform: scale(1.05);
+        }
+
+        .pagination-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .pagination-info {
+            color: #555;
+            font-weight: 600;
+        }
+
+        .pagination-select {
+            padding: 8px 12px;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .export-btn {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.95em;
+            font-weight: 600;
+            transition: transform 0.3s;
+        }
+
+        .export-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .info-text {
+            text-align: center;
+            color: #7f8c8d;
+            margin-top: 20px;
+            font-size: 0.9em;
+        }
+
+        @media (max-width: 768px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            h1 {
+                font-size: 1.6em;
+            }
+            
+            .stat-number {
+                font-size: 2em;
+            }
+
+            .chart-container {
+                height: 280px;
+            }
+
+            .full-width {
+                height: 350px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Dashboard de Análise de Cursos</h1>
+        <p class="subtitle" id="courseName">Nenhum curso carregado</p>
+
+        <!-- Seção de Importação -->
+        <div class="import-section">
+            <div class="import-title">📁 Importar Relatório de Curso</div>
+            <div class="import-controls">
+                <div class="file-input-wrapper">
+                    <input type="file" id="csvFile" accept=".csv" onchange="carregarCSV(event)">
+                    <label for="csvFile" class="file-input-label">
+                        📤 Selecionar arquivo CSV
+                    </label>
+                </div>
+                <span class="file-name" id="fileName">Nenhum arquivo selecionado</span>
+            </div>
+        </div>
+
+        <div id="dashboard" style="display: none;">
+            <!-- Cards de Estatísticas -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">Total de Usuários</div>
+                    <div class="stat-number" id="totalUsuarios">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Curso Concluído</div>
+                    <div class="stat-number" id="totalConcluidos">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Em Andamento</div>
+                    <div class="stat-number" id="totalAndamento">0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Taxa de Conclusão</div>
+                    <div class="stat-number" id="taxaConclusao">0%</div>
+                </div>
+            </div>
+
+            <!-- Filtros -->
+            <div class="filters">
+                <div class="filter-group">
+                    <label>🔍 Buscar por Nome/Email:</label>
+                    <input type="text" id="searchInput" placeholder="Digite para buscar...">
+                </div>
+                <div class="filter-group">
+                    <label>📋 Status:</label>
+                    <select id="statusFilter">
+                        <option value="todos">Todos</option>
+                        <option value="Concluído">Concluído</option>
+                        <option value="Em Andamento">Em Andamento</option>
+                        <option value="Não Iniciado">Não Iniciado</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>&nbsp;</label>
+                    <button class="export-btn" onclick="exportarCSV()">📥 Exportar CSV</button>
+                </div>
+            </div>
+
+            <!-- Gráficos -->
+            <div class="charts-grid">
+                <div class="chart-container">
+                    <div class="chart-title">Evolução Sequencial (até cada etapa)</div>
+                    <div class="chart-wrapper">
+                        <canvas id="unidadesChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <div class="chart-title">Unidades Individuais (cada uma isolada)</div>
+                    <div class="chart-wrapper">
+                        <canvas id="paradosChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="charts-grid">
+                <div class="chart-container">
+                    <div class="chart-title">Status Geral de Conclusão</div>
+                    <div class="chart-wrapper">
+                        <canvas id="statusChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-container full-width">
+                    <div class="chart-title">Evolução de Conclusões ao Longo do Tempo</div>
+                    <div class="chart-wrapper">
+                        <canvas id="timelineChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabela de Dados -->
+            <div class="table-container">
+                <div class="table-header">
+                    <h2 style="color: #2c3e50;">📋 Detalhamento por Usuário</h2>
+                    <span id="totalRegistros" style="color: #7f8c8d; font-weight: 600;"></span>
+                </div>
+                <div class="table-wrapper">
+                    <table id="dataTable">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Nome</th>
+                                <th>Email</th>
+                                <th>Teste</th>
+                                <th>Unid. 1</th>
+                                <th>Unid. 2</th>
+                                <th>Unid. 3</th>
+                                <th>Unid. 4</th>
+                                <th>Unid. 5</th>
+                                <th>Progresso</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody">
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Paginação -->
+                <div class="pagination">
+                    <button class="pagination-btn" onclick="primeiraPagina()">⏮️ Primeira</button>
+                    <button class="pagination-btn" onclick="paginaAnterior()">◀️ Anterior</button>
+                    <span class="pagination-info" id="paginationInfo">Página 1 de 1</span>
+                    <button class="pagination-btn" onclick="proximaPagina()">Próxima ▶️</button>
+                    <button class="pagination-btn" onclick="ultimaPagina()">⏭️ Última</button>
+                    <select class="pagination-select" id="rowsPerPage" onchange="mudarItensPorPagina()">
+                        <option value="25">25 por página</option>
+                        <option value="50" selected>50 por página</option>
+                        <option value="100">100 por página</option>
+                        <option value="200">200 por página</option>
+                    </select>
+                </div>
+            </div>
+
+            <p class="info-text">Dashboard gerado automaticamente • Dados atualizados em tempo real</p>
+        </div>
+    </div>
+
+    <script>
+        let dadosOriginais = [];
+        let dadosFiltrados = [];
+        let paginaAtual = 1;
+        let itensPorPagina = 50;
+        let nomeCurso = '';
+        let charts = {};
+
+        function carregarCSV(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            document.getElementById('fileName').textContent = file.name;
+            
+            // Extrair nome do curso do arquivo
+            nomeCurso = file.name
+                .replace(/completion-/i, '')
+                .replace(/-\d{8}_\d{4}-comma_separated\.csv$/i, '')
+                .replace(/_/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+            
+            // Capitalizar
+            nomeCurso = nomeCurso.split(' ')
+                .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+                .join(' ');
+
+            Papa.parse(file, {
+                header: true,
+                encoding: 'UTF-8',
+                complete: function(results) {
+                    processarDados(results.data);
+                },
+                error: function(error) {
+                    alert('Erro ao ler o arquivo: ' + error.message);
+                }
+            });
+        }
+
+        function processarDados(data) {
+            dadosOriginais = data
+                .filter(row => row.ID && row.ID.trim() !== '')
+                .map(row => {
+                    const atividades = [
+                        row['Teste inicial'] || '',
+                        row['Unidade 1'] || '',
+                        row['Unidade 2'] || '',
+                        row['Unidade 3'] || '',
+                        row['Unidade 4'] || '',
+                        row['Unidade 5'] || ''
+                    ];
+                    
+                    const concluidas = atividades.filter(a => a === 'Concluído').length;
+                    const progresso = (concluidas / 6) * 100;
+                    
+                    const cursoConcluido = (row['Curso concluído'] || '').trim();
+                    
+                    let statusFinal;
+                    if (cursoConcluido) {
+                        statusFinal = 'Concluído';
+                    } else if (concluidas > 0) {
+                        statusFinal = 'Em Andamento';
+                    } else {
+                        statusFinal = 'Não Iniciado';
+                    }
+                    
+                    return {
+                        id: row.ID,
+                        nome: row.Nome || '',
+                        email: row['Endereço de e-mail'] || '',
+                        teste_inicial: row['Teste inicial'] || 'Não concluído',
+                        unidade1: row['Unidade 1'] || 'Não concluído',
+                        unidade2: row['Unidade 2'] || 'Não concluído',
+                        unidade3: row['Unidade 3'] || 'Não concluído',
+                        unidade4: row['Unidade 4'] || 'Não concluído',
+                        unidade5: row['Unidade 5'] || 'Não concluído',
+                        curso_concluido: cursoConcluido,
+                        progresso: progresso.toFixed(2),
+                        status_final: statusFinal
+                    };
+                });
+
+            dadosFiltrados = [...dadosOriginais];
+            document.getElementById('courseName').textContent = nomeCurso;
+            inicializar();
+        }
+
+        function inicializar() {
+            calcularEstatisticas();
+            criarGraficos();
+            paginaAtual = 1;
+            preencherTabela();
+            
+            document.getElementById('dashboard').style.display = 'block';
+            
+            // Event listeners
+            document.getElementById('searchInput').addEventListener('input', aplicarFiltros);
+            document.getElementById('statusFilter').addEventListener('change', aplicarFiltros);
+        }
+
+        function calcularEstatisticas() {
+            const total = dadosOriginais.length;
+            const concluidos = dadosOriginais.filter(row => row.status_final === 'Concluído').length;
+            const andamento = dadosOriginais.filter(row => row.status_final === 'Em Andamento').length;
+
+            document.getElementById('totalUsuarios').textContent = total;
+            document.getElementById('totalConcluidos').textContent = concluidos;
+            document.getElementById('totalAndamento').textContent = andamento;
+            document.getElementById('taxaConclusao').textContent = 
+                total > 0 ? ((concluidos / total) * 100).toFixed(1) + '%' : '0%';
+        }
+
+        function criarGraficos() {
+            // Destruir gráficos anteriores se existirem
+            Object.values(charts).forEach(chart => chart.destroy());
+            charts = {};
+
+            // Gráfico de Status
+            const concluidos = dadosOriginais.filter(row => row.status_final === 'Concluído').length;
+            const andamento = dadosOriginais.filter(row => row.status_final === 'Em Andamento').length;
+            const naoIniciados = dadosOriginais.filter(row => row.status_final === 'Não Iniciado').length;
+
+            charts.status = new Chart(document.getElementById('statusChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: ['Concluído', 'Em Andamento', 'Não Iniciado'],
+                    datasets: [{
+                        data: [concluidos, andamento, naoIniciados],
+                        backgroundColor: ['#28a745', '#ffc107', '#dc3545'],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: { size: 12 },
+                                padding: 10
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Gráfico 1: Evolução Sequencial - Quantos completaram ATÉ aquela etapa
+            const sequencialLabels = ['Teste', 'Teste+U1', 'Teste+U1+U2', '+U3', '+U4', 'Completo'];
+            
+            const apenasTeste = dadosOriginais.filter(row => 
+                row.teste_inicial === 'Concluído'
+            ).length;
+
+            const testeU1 = dadosOriginais.filter(row => 
+                row.teste_inicial === 'Concluído' &&
+                row.unidade1 === 'Concluído'
+            ).length;
+
+            const testeU1U2 = dadosOriginais.filter(row => 
+                row.teste_inicial === 'Concluído' &&
+                row.unidade1 === 'Concluído' &&
+                row.unidade2 === 'Concluído'
+            ).length;
+
+            const testeU1U2U3 = dadosOriginais.filter(row => 
+                row.teste_inicial === 'Concluído' &&
+                row.unidade1 === 'Concluído' &&
+                row.unidade2 === 'Concluído' &&
+                row.unidade3 === 'Concluído'
+            ).length;
+
+            const testeU1U2U3U4 = dadosOriginais.filter(row => 
+                row.teste_inicial === 'Concluído' &&
+                row.unidade1 === 'Concluído' &&
+                row.unidade2 === 'Concluído' &&
+                row.unidade3 === 'Concluído' &&
+                row.unidade4 === 'Concluído'
+            ).length;
+
+            const completo = dadosOriginais.filter(row => 
+                row.curso_concluido !== ''
+            ).length;
+
+            const sequencialData = [apenasTeste, testeU1, testeU1U2, testeU1U2U3, testeU1U2U3U4, completo];
+
+            charts.sequencial = new Chart(document.getElementById('unidadesChart'), {
+                type: 'bar',
+                data: {
+                    labels: sequencialLabels,
+                    datasets: [{
+                        label: 'Usuários',
+                        data: sequencialData,
+                        backgroundColor: [
+                            'rgba(102, 126, 234, 0.9)',
+                            'rgba(102, 126, 234, 0.8)',
+                            'rgba(102, 126, 234, 0.7)',
+                            'rgba(102, 126, 234, 0.6)',
+                            'rgba(102, 126, 234, 0.5)',
+                            'rgba(40, 167, 69, 0.8)'
+                        ],
+                        borderColor: 'rgba(102, 126, 234, 1)',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { font: { size: 11 } }
+                        },
+                        x: {
+                            ticks: { font: { size: 10 } }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const value = context.parsed.y;
+                                    const total = dadosOriginais.length;
+                                    const percent = ((value / total) * 100).toFixed(1);
+                                    return value + ' usuários (' + percent + '%)';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Gráfico 2: Unidades Individuais - Quantos completaram CADA unidade (isoladamente)
+            const individuaisLabels = ['Teste', 'Unid. 1', 'Unid. 2', 'Unid. 3', 'Unid. 4', 'Unid. 5'];
+            const campos = ['teste_inicial', 'unidade1', 'unidade2', 'unidade3', 'unidade4', 'unidade5'];
+            
+            const individuaisData = campos.map(campo => 
+                dadosOriginais.filter(row => row[campo] === 'Concluído').length
+            );
+
+            charts.individuais = new Chart(document.getElementById('paradosChart'), {
+                type: 'bar',
+                data: {
+                    labels: individuaisLabels,
+                    datasets: [{
+                        label: 'Usuários',
+                        data: individuaisData,
+                        backgroundColor: [
+                            'rgba(255, 99, 132, 0.7)',
+                            'rgba(54, 162, 235, 0.7)',
+                            'rgba(255, 206, 86, 0.7)',
+                            'rgba(75, 192, 192, 0.7)',
+                            'rgba(153, 102, 255, 0.7)',
+                            'rgba(255, 159, 64, 0.7)'
+                        ],
+                        borderColor: [
+                            'rgba(255, 99, 132, 1)',
+                            'rgba(54, 162, 235, 1)',
+                            'rgba(255, 206, 86, 1)',
+                            'rgba(75, 192, 192, 1)',
+                            'rgba(153, 102, 255, 1)',
+                            'rgba(255, 159, 64, 1)'
+                        ],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { font: { size: 11 } }
+                        },
+                        x: {
+                            ticks: { font: { size: 10 } }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    const value = context.parsed.y;
+                                    const total = dadosOriginais.length;
+                                    const percent = ((value / total) * 100).toFixed(1);
+                                    return value + ' usuários (' + percent + '%)';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Gráfico de Timeline
+            criarGraficoTimeline();
+        }
+
+        function criarGraficoTimeline() {
+            const conclusoes = dadosOriginais
+                .filter(row => row.curso_concluido)
+                .map(row => row.curso_concluido.split(' ')[0])
+                .filter(data => data && data.length === 10);
+
+            const contagemPorData = {};
+            conclusoes.forEach(data => {
+                contagemPorData[data] = (contagemPorData[data] || 0) + 1;
+            });
+
+            const datasOrdenadas = Object.keys(contagemPorData).sort();
+            const valores = datasOrdenadas.map(data => contagemPorData[data]);
+
+            charts.timeline = new Chart(document.getElementById('timelineChart'), {
+                type: 'line',
+                data: {
+                    labels: datasOrdenadas,
+                    datasets: [{
+                        label: 'Conclusões por Dia',
+                        data: valores,
+                        borderColor: 'rgba(102, 126, 234, 1)',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        tension: 0.4,
+                        fill: true,
+                        pointRadius: 3,
+                        pointHoverRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { 
+                                stepSize: 1,
+                                font: { size: 11 }
+                            }
+                        },
+                        x: {
+                            ticks: { 
+                                maxRotation: 45,
+                                minRotation: 45,
+                                font: { size: 10 }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            labels: { font: { size: 12 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function preencherTabela() {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+
+            const inicio = (paginaAtual - 1) * itensPorPagina;
+            const fim = inicio + itensPorPagina;
+            const dadosPagina = dadosFiltrados.slice(inicio, fim);
+
+            dadosPagina.forEach(row => {
+                const tr = document.createElement('tr');
+                
+                tr.innerHTML = `
+                    <td>${row.id}</td>
+                    <td>${row.nome}</td>
+                    <td>${row.email}</td>
+                    <td><span class="status-badge ${row.teste_inicial === 'Concluído' ? 'status-concluido' : 'status-nao-concluido'}">${row.teste_inicial}</span></td>
+                    <td><span class="status-badge ${row.unidade1 === 'Concluído' ? 'status-concluido' : 'status-nao-concluido'}">${row.unidade1}</span></td>
+                    <td><span class="status-badge ${row.unidade2 === 'Concluído' ? 'status-concluido' : 'status-nao-concluido'}">${row.unidade2}</span></td>
+                    <td><span class="status-badge ${row.unidade3 === 'Concluído' ? 'status-concluido' : 'status-nao-concluido'}">${row.unidade3}</span></td>
+                    <td><span class="status-badge ${row.unidade4 === 'Concluído' ? 'status-concluido' : 'status-nao-concluido'}">${row.unidade4}</span></td>
+                    <td><span class="status-badge ${row.unidade5 === 'Concluído' ? 'status-concluido' : 'status-nao-concluido'}">${row.unidade5}</span></td>
+                    <td>
+                        <div class="progress-container">
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: ${row.progresso}%"></div>
+                            </div>
+                            <span class="progress-text">${row.progresso}%</span>
+                        </div>
+                    </td>
+                    <td><span class="status-badge ${row.status_final === 'Concluído' ? 'status-concluido' : 'status-nao-concluido'}">${row.status_final}</span></td>
+                `;
+                
+                tbody.appendChild(tr);
+            });
+
+            atualizarPaginacao();
+        }
+
+        function atualizarPaginacao() {
+            const totalPaginas = Math.ceil(dadosFiltrados.length / itensPorPagina);
+            document.getElementById('paginationInfo').textContent = 
+                `Página ${paginaAtual} de ${totalPaginas}`;
+            
+            document.getElementById('totalRegistros').textContent = 
+                `Exibindo ${Math.min(dadosFiltrados.length, itensPorPagina)} de ${dadosFiltrados.length} registros`;
+        }
+
+        function primeiraPagina() {
+            paginaAtual = 1;
+            preencherTabela();
+        }
+
+        function paginaAnterior() {
+            if (paginaAtual > 1) {
+                paginaAtual--;
+                preencherTabela();
+            }
+        }
+
+        function proximaPagina() {
+            const totalPaginas = Math.ceil(dadosFiltrados.length / itensPorPagina);
+            if (paginaAtual < totalPaginas) {
+                paginaAtual++;
+                preencherTabela();
+            }
+        }
+
+        function ultimaPagina() {
+            paginaAtual = Math.ceil(dadosFiltrados.length / itensPorPagina);
+            preencherTabela();
+        }
+
+        function mudarItensPorPagina() {
+            itensPorPagina = parseInt(document.getElementById('rowsPerPage').value);
+            paginaAtual = 1;
+            preencherTabela();
+        }
+
+        function aplicarFiltros() {
+            const busca = document.getElementById('searchInput').value.toLowerCase();
+            const statusFiltro = document.getElementById('statusFilter').value;
+
+            dadosFiltrados = dadosOriginais.filter(row => {
+                const matchBusca = 
+                    row.nome.toLowerCase().includes(busca) ||
+                    row.email.toLowerCase().includes(busca);
+
+                const matchStatus = statusFiltro === 'todos' || statusFiltro === row.status_final;
+
+                return matchBusca && matchStatus;
+            });
+
+            paginaAtual = 1;
+            preencherTabela();
+        }
+
+        function exportarCSV() {
+            const headers = ['ID', 'Nome', 'Email', 'Teste Inicial', 'Unidade 1', 'Unidade 2', 
+                            'Unidade 3', 'Unidade 4', 'Unidade 5', 'Progresso %', 'Status Final'];
+            
+            const rows = dadosFiltrados.map(row => [
+                row.id,
+                row.nome,
+                row.email,
+                row.teste_inicial,
+                row.unidade1,
+                row.unidade2,
+                row.unidade3,
+                row.unidade4,
+                row.unidade5,
+                row.progresso,
+                row.status_final
+            ]);
+
+            const csvContent = [headers, ...rows]
+                .map(row => row.map(cell => `"${cell}"`).join(','))
+                .join('\n');
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `dashboard_${nomeCurso.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.csv`;
+            link.click();
+        }
+    </script>
+</body>
+</html>
